@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Page 2 - Saturn Particle System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            overflow: hidden;
+            background: #000;
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+        
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+        
+        #video-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 280px;
+            height: 210px;
+            border-radius: 12px;
+            overflow: hidden;
+            z-index: 100;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            background: #111;
+        }
+        
+        #webcam {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1);
+        }
+        
+        #hand-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            transform: scaleX(-1);
+        }
+        
+        .camera-status {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 11px;
+            z-index: 101;
+        }
+        
+        .camera-status.error {
+            background: rgba(255,0,0,0.7);
+        }
+        
+        .camera-status.success {
+            background: rgba(0,255,0,0.3);
+        }
+        
+        .controls {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        
+        .btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            font-size: 20px;
+        }
+        
+        .btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(1.1);
+        }
+        
+        .btn:active {
+            transform: scale(0.95);
+        }
+        
+        .status-panel {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            border-radius: 16px;
+            color: white;
+            min-width: 220px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .status-panel h3 {
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 12px;
+            color: rgba(255, 255, 255, 0.7);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+        
+        .status-value {
+            font-weight: 600;
+            color: #ffd700;
+        }
+        
+        .hand-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+            background: #ff4444;
+            transition: background 0.3s;
+        }
+        
+        .hand-indicator.active {
+            background: #44ff44;
+            box-shadow: 0 0 10px #44ff44;
+        }
+        
+        .title {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            z-index: 100;
+            color: white;
+        }
+        
+        .title h1 {
+            font-size: 28px;
+            font-weight: 300;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            background: linear-gradient(135deg, #ffd700, #ff8c00, #ff6347);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .title p {
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.5);
+            margin-top: 5px;
+            letter-spacing: 2px;
+        }
+        
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            transition: opacity 0.5s ease;
+        }
+        
+        .loading-overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+        
+        .loader {
+            width: 60px;
+            height: 60px;
+            border: 3px solid rgba(255, 215, 0, 0.2);
+            border-top-color: #ffd700;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .loading-text {
+            color: white;
+            margin-top: 20px;
+            font-size: 14px;
+            letter-spacing: 2px;
+        }
+        
+        .birthday-indicator {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 50;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        .birthday-indicator.active {
+            opacity: 1;
+        }
+        
+        .birthday-text {
+            font-size: 42px;
+            font-weight: 700;
+            text-align: center;
+            background: linear-gradient(135deg, #ff6b6b, #ffd700, #ff6b6b, #ffd700);
+            background-size: 300% 300%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: gradient 1s ease infinite, pulse 0.5s ease-in-out infinite alternate;
+            text-shadow: 0 0 30px rgba(255, 215, 0, 0.5);
+            letter-spacing: 3px;
+        }
+        
+        @keyframes gradient {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+        
+        @keyframes pulse {
+            from { transform: scale(1); opacity: 0.8; }
+            to { transform: scale(1.05); opacity: 1; }
+        }
+        
+        .instructions {
+            position: fixed;
+            bottom: 240px;
+            right: 20px;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 12px;
+            max-width: 280px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .instructions h4 {
+            color: #ffd700;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+        
+        .instructions ul {
+            list-style: none;
+            padding: 0;
+        }
+        
+        .instructions li {
+            margin-bottom: 5px;
+            padding-left: 15px;
+            position: relative;
+        }
+        
+        .instructions li:before {
+            content: "\2192";
+            position: absolute;
+            left: 0;
+            color: #ffd700;
+        }
+
+        .back-btn {
+            position: fixed;
+            bottom: 30px;
+            right: 320px;
+            padding: 15px 40px;
+            font-size: 18px;
+            font-weight: bold;
+            color: #1a1a2e;
+            background: linear-gradient(135deg, #ffd700 0%, #ffed4e 50%, #ffd700 100%);
+            background-size: 200% 200%;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            z-index: 1000;
+            box-shadow: 0 8px 25px rgba(255, 215, 0, 0.4),
+                        0 0 40px rgba(255, 215, 0, 0.2);
+            transition: all 0.3s ease;
+            animation: shimmer 2s ease-in-out infinite;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        @keyframes shimmer {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .back-btn:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 12px 35px rgba(255, 215, 0, 0.5),
+                        0 0 60px rgba(255, 215, 0, 0.3);
+        }
+
+        .back-btn:active {
+            transform: translateY(0) scale(0.98);
+        }
+
+        .back-btn::before {
+            content: '\2190 ';
+            font-size: 20px;
+            transition: transform 0.3s ease;
+        }
+
+        .back-btn:hover::before {
+            display: inline-block;
+            transform: translateX(-5px);
+        }
+    </style>
+</head>
+<body>
+    <div class="loading-overlay" id="loading">
+        <div class="loader"></div>
+        <div class="loading-text">Initializing Saturn...</div>
+    </div>
+    
+    <div id="canvas-container"></div>
+    
+    <div id="video-container">
+        <div class="camera-status" id="camera-status">Waiting for camera...</div>
+        <video id="webcam" autoplay playsinline></video>
+        <canvas id="hand-canvas"></canvas>
+    </div>
+    
+    <div class="instructions">
+        <h4>How to Control</h4>
+        <ul>
+            <li>Open palm = Expand particles</li>
+            <li>Close fist = Contract particles</li>
+            <li>Drag to rotate view</li>
+            <li>Scroll to zoom</li>
+        </ul>
+    </div>
+    
+    <div class="controls">
+        <button class="btn" id="fullscreen-btn" title="Toggle Fullscreen">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+            </svg>
+        </button>
+        <button class="btn" id="reset-btn" title="Reset View">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                <path d="M3 3v5h5"/>
+            </svg>
+        </button>
+    </div>
+    
+    <div class="status-panel">
+        <h3>System Status</h3>
+        <div class="status-item">
+            <span><span class="hand-indicator" id="hand-indicator"></span>Hand Detected</span>
+            <span class="status-value" id="hand-status">No</span>
+        </div>
+        <div class="status-item">
+            <span>Hand Openness</span>
+            <span class="status-value" id="openness-value">0%</span>
+        </div>
+        <div class="status-item">
+            <span>Scale Factor</span>
+            <span class="status-value" id="scale-value">1.00x</span>
+        </div>
+        <div class="status-item">
+            <span>Celebration Level</span>
+            <span class="status-value" id="chaos-value">0%</span>
+        </div>
+        <div class="status-item">
+            <span>Brightness</span>
+            <span class="status-value" id="brightness-value">100%</span>
+        </div>
+    </div>
+    
+    <div class="title">
+        <h1>Saturn</h1>
+        <p>Interactive Particle System</p>
+    </div>
+    
+    <div class="birthday-indicator" id="birthday-indicator">
+        <div class="birthday-text">HAPPY BIRTHDAY</div>
+    </div>
+
+    <a href="page1-movie-cards.html" class="back-btn">Back</a>
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        }
+    }
+    </script>
+    
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils@0.3.1675466862/camera_utils.min.js"></script>
+    
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+        import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+        import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+        const CONFIG = {
+            coreParticles: 10000,
+            ringParticles: 25000,
+            innerRingParticles: 8000,
+            outerRingParticles: 20000,
+            coreRadius: 2.0,
+            ringInnerRadius: 3.0,
+            ringMiddleRadius: 5.0,
+            ringOuterRadius: 8.0,
+            ringTilt: 0.45,
+            minScale: 0.3,
+            maxScale: 3.5,
+            chaosThreshold: 2.2,
+            maxChaos: 1.0
+        };
+
+        let scene, camera, renderer, composer, controls;
+        let coreParticles, innerRingParticles, outerRingParticles;
+        let coreGeometry, innerRingGeometry, outerRingGeometry;
+        let coreMaterial, innerRingMaterial, outerRingMaterial;
+        let handOpenness = 0;
+        let targetScale = 1;
+        let currentScale = 1;
+        let chaosIntensity = 0;
+        let handDetected = false;
+        let time = 0;
+        let innerRingOrbitalData = [];
+        let outerRingOrbitalData = [];
+
+        function init() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x000008);
+            
+            camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 8, 18);
+            
+            renderer = new THREE.WebGLRenderer({ 
+                antialias: true,
+                powerPreference: "high-performance"
+            });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.5;
+            document.getElementById('canvas-container').appendChild(renderer.domElement);
+            
+            controls = new OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.minDistance = 5;
+            controls.maxDistance = 50;
+            controls.autoRotate = true;
+            controls.autoRotateSpeed = 0.3;
+            
+            composer = new EffectComposer(renderer);
+            const renderPass = new RenderPass(scene, camera);
+            composer.addPass(renderPass);
+            
+            const bloomPass = new UnrealBloomPass(
+                new THREE.Vector2(window.innerWidth, window.innerHeight),
+                2.0,
+                0.5,
+                0.7
+            );
+            composer.addPass(bloomPass);
+            
+            createCoreParticles();
+            createInnerRingParticles();
+            createOuterRingParticles();
+            createBackgroundStars();
+            
+            window.addEventListener('resize', onWindowResize);
+            
+            setTimeout(() => {
+                document.getElementById('loading').classList.add('hidden');
+            }, 1500);
+        }
+
+        function createCoreParticles() {
+            const positions = new Float32Array(CONFIG.coreParticles * 3);
+            const colors = new Float32Array(CONFIG.coreParticles * 3);
+            const sizes = new Float32Array(CONFIG.coreParticles);
+            
+            const colorPalette = [
+                new THREE.Color(0xffd700),
+                new THREE.Color(0xff8c00),
+                new THREE.Color(0xff6347),
+                new THREE.Color(0xffa500),
+                new THREE.Color(0xffcc00),
+                new THREE.Color(0xffee88)
+            ];
+            
+            for (let i = 0; i < CONFIG.coreParticles; i++) {
+                const radius = CONFIG.coreRadius * Math.pow(Math.random(), 0.4);
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.acos(2 * Math.random() - 1);
+                
+                const x = radius * Math.sin(phi) * Math.cos(theta);
+                const y = radius * Math.sin(phi) * Math.sin(theta);
+                const z = radius * Math.cos(phi);
+                
+                positions[i * 3] = x;
+                positions[i * 3 + 1] = y;
+                positions[i * 3 + 2] = z;
+                
+                const distFromCenter = radius / CONFIG.coreRadius;
+                const colorIndex = Math.floor(distFromCenter * (colorPalette.length - 1));
+                const color = colorPalette[Math.min(colorIndex, colorPalette.length - 1)];
+                
+                const brightness = 0.8 + Math.random() * 0.4;
+                colors[i * 3] = color.r * brightness;
+                colors[i * 3 + 1] = color.g * brightness;
+                colors[i * 3 + 2] = color.b * brightness;
+                
+                sizes[i] = 0.04 + Math.random() * 0.05;
+            }
+            
+            coreGeometry = new THREE.BufferGeometry();
+            coreGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            coreGeometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+            coreGeometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+            
+            coreMaterial = new THREE.ShaderMaterial({
+                uniforms: {
+                    uTime: { value: 0 },
+                    uScale: { value: 1 },
+                    uBrightness: { value: 1 },
+                    uChaos: { value: 0 }
+                },
+                vertexShader: `
+                    attribute float size;
+                    attribute vec3 color;
+                    varying vec3 vColor;
+                    varying float vBrightness;
+                    uniform float uTime;
+                    uniform float uScale;
+                    uniform float uBrightness;
+                    uniform float uChaos;
+                    
+                    float random(vec3 p) {
+                        return fract(sin(dot(p, vec3(12.9898, 78.233, 45.5432))) * 43758.5453);
+                    }
+                    
+                    void main() {
+                        vColor = color;
+                        vBrightness = uBrightness;
+                        
+                        vec3 pos = position * uScale;
+                        
+                        if (uChaos > 0.0) {
+                            float noiseX = random(position + uTime * 0.1) * 2.0 - 1.0;
+                            float noiseY = random(position + uTime * 0.2 + 100.0) * 2.0 - 1.0;
+                            float noiseZ = random(position + uTime * 0.3 + 200.0) * 2.0 - 1.0;
+                            pos += vec3(noiseX, noiseY, noiseZ) * uChaos * 0.5;
+                        }
+                        
+                        vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+                        gl_Position = projectionMatrix * mvPosition;
+                        gl_PointSize = size * 350.0 * uScale / -mvPosition.z;
+                    }
+                `,
+                fragmentShader: `
+                    varying vec3 vColor;
+                    varying float vBrightness;
+                    
+                    void main() {
+                        float dist = length(gl_PointCoord - vec2(0.5));
+                        if (dist > 0.5) discard;
+                        
+                        float alpha = 1.0 - smoothstep(0.0, 0.5, dist);
+                        float glow = exp(-dist * 3.0);
+                        vec3 finalColor = vColor * vBrightness * (1.0 + glow * 0.5);
+                        gl_FragColor = vec4(finalColor, alpha);
+                    }
+                `,
+                transparent: true,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending
+            });
+            
+            coreParticles = new THREE.Points(coreGeometry, coreMaterial);
+            scene.add(coreParticles);
+        }
+
+        function createInnerRingParticles() {
+            const positions = new Float32Array(CONFIG.innerRingParticles * 3);
+            const colors = new Float32Array(CONFIG.innerRingParticles * 3);
+            const sizes = new Float32Array(CONFIG.innerRingParticles);
+            
+            const colorPalette = [
+                new THREE.Color(0xd4af37),
+                new THREE.Color(0xffd700),
+                new THREE.Color(0xffa500),
+                new THREE.Color(0xf5deb3)
+            ];
+            
+            for (let i = 0; i < CONFIG.innerRingParticles; i++) {
+                const radius = CONFIG.ringInnerRadius + Math.random() * (CONFIG.ringMiddleRadius - CONFIG.ringInnerRadius);
+                const angle = Math.random() * Math.PI * 2;
+                
+                const x = radius * Math.cos(angle);
+                const y = (Math.random() - 0.5) * 0.15;
+                const z = radius * Math.sin(angle);
+                
+                positions[i * 3] = x;
+                positions[i * 3 + 1] = y;
+                positions[i * 3 + 2] = z;
+                
+                const orbitalSpeed = 0.35 / Math.sqrt(radius);
+                const eccentricity = 0.02 + Math.random() * 0.08;
+                const phase = Math.random() * Math.PI * 2;
+                
+                innerRingOrbitalData.push({
+                    semiMajorAxis: radius,
+                    eccentricity: eccentricity,
+                    orbitalSpeed: orbitalSpeed,
+                    phase: phase,
+                    inclination: (Math.random() - 0.5) * 0.05,
+                    baseY: y
+                });
+                
+                const color = colorPalette[Math.floor(Math.random() * colorPalette.length)];
+                const brightness = 0.7 + Math.random() * 0.5;
+                colors[i * 3] = color.r * brightness;
+                colors[i * 3 + 1] = color.g * brightness;
+                colors[i * 3 + 2] = color.b * brightness;
+                
+                sizes[i] = 0.02 + Math.random() * 0.03;
+            }
+            
+            innerRingGeometry = new THREE.BufferGeometry();
+            innerRingGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            innerRingGeometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+            innerRingGeometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+            
+            innerRingMaterial = new THREE.ShaderMaterial({
+                uniforms: {
+                    uTime: { value: 0 },
+                    uScale: { value: 1 },
+                    uBrightness: { value: 1 },
+                    uChaos: { value: 0 }
+                },
+                vertexShader: `
+                    attribute float size;
+                    attribute vec3 color;
+                    varying vec3 vColor;
+                    varying float vBrightness;
+                    uniform float uScale;
+                    uniform float uBrightness;
+                    uniform float uChaos;
+                    uniform float uTime;
+                    
+                    float random(vec3 p) {
+                        return fract(sin(dot(p, vec3(12.9898, 78.233, 45.5432))) * 43758.5453);
+                    }
+                    
+                    void main() {
+                        vColor = color;
+                        vBrightness = uBrightness;
+                        
+                        vec3 pos = position * uScale;
+                        
+                        if (uChaos > 0.0) {
+                            float noiseX = random(position + uTime * 0.15) * 2.0 - 1.0;
+                            float noiseY = random(position + uTime * 0.2 + 100.0) * 2.0 - 1.0;
+                            float noiseZ = random(position + uTime * 0.25 + 200.0) * 2.0 - 1.0;
+                            pos += vec3(noiseX, noiseY, noiseZ) * uChaos * 0.6;
+                        }
+                        
+                        float tiltAngle = 0.45;
+                        float cosT = cos(tiltAngle);
+                        float sinT = sin(tiltAngle);
+                        vec3 tiltedPos = vec3(pos.x, pos.y * cosT - pos.z * sinT, pos.y * sinT + pos.z * cosT);
+                        
+                        vec4 mvPosition = modelViewMatrix * vec4(tiltedPos, 1.0);
+                        gl_Position = projectionMatrix * mvPosition;
+                        gl_PointSize = size * 280.0 * uScale / -mvPosition.z;
+                    }
+                `,
+                fragmentShader: `
+                    varying vec3 vColor;
+                    varying float vBrightness;
+                    
+                    void main() {
+                        float dist = length(gl_PointCoord - vec2(0.5));
+                        if (dist > 0.5) discard;
+                        
+                        float alpha = 1.0 - smoothstep(0.0, 0.5, dist);
+                        vec3 finalColor = vColor * vBrightness;
+                        gl_FragColor = vec4(finalColor, alpha * 0.85);
+                    }
+                `,
+                transparent: true,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending
+            });
+            
+            innerRingParticles = new THREE.Points(innerRingGeometry, innerRingMaterial);
+            scene.add(innerRingParticles);
+        }
+
+        function createOuterRingParticles() {
+            const positions = new Float32Array(CONFIG.outerRingParticles * 3);
+            const colors = new Float32Array(CONFIG.outerRingParticles * 3);
+            const sizes = new Float32Array(CONFIG.outerRingParticles);
+            
+            const colorPalette = [
+                new THREE.Color(0xff69b4),
+                new THREE.Color(0xff1493),
+                new THREE.Color(0xda70d6),
+                new THREE.Color(0x9370db),
+                new THREE.Color(0xba55d3),
+                new THREE.Color(0xdda0dd),
+                new THREE.Color(0xee82ee),
+                new THREE.Color(0xffb6c1)
+            ];
+            
+            for (let i = 0; i < CONFIG.outerRingParticles; i++) {
+                const radius = CONFIG.ringMiddleRadius + Math.random() * (CONFIG.ringOuterRadius - CONFIG.ringMiddleRadius);
+                const angle = Math.random() * Math.PI * 2;
+                
+                const x = radius * Math.cos(angle);
+                const y = (Math.random() - 0.5) * 0.25;
+                const z = radius * Math.sin(angle);
+                
+                positions[i * 3] = x;
+                positions[i * 3 + 1] = y;
+                positions[i * 3 + 2] = z;
+                
+                const orbitalSpeed = 0.25 / Math.sqrt(radius);
+                const eccentricity = 0.03 + Math.random() * 0.1;
+                const phase = Math.random() * Math.PI * 2;
+                
+                outerRingOrbitalData.push({
+                    semiMajorAxis: radius,
+                    eccentricity: eccentricity,
+                    orbitalSpeed: orbitalSpeed,
+                    phase: phase,
+                    inclination: (Math.random() - 0.5) * 0.08,
+                    baseY: y
+                });
+                
+                const color = colorPalette[Math.floor(Math.random() * colorPalette.length)];
+                const brightness = 0.8 + Math.random() * 0.5;
+                colors[i * 3] = color.r * brightness;
+                colors[i * 3 + 1] = color.g * brightness;
+                colors[i * 3 + 2] = color.b * brightness;
+                
+                sizes[i] = 0.025 + Math.random() * 0.035;
+            }
+            
+            outerRingGeometry = new THREE.BufferGeometry();
+            outerRingGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            outerRingGeometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+            outerRingGeometry.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+            
+            outerRingMaterial = new THREE.ShaderMaterial({
+                uniforms: {
+                    uTime: { value: 0 },
+                    uScale: { value: 1 },
+                    uBrightness: { value: 1 },
+                    uChaos: { value: 0 }
+                },
+                vertexShader: `
+                    attribute float size;
+                    attribute vec3 color;
+                    varying vec3 vColor;
+                    varying float vBrightness;
+                    uniform float uScale;
+                    uniform float uBrightness;
+                    uniform float uChaos;
+                    uniform float uTime;
+                    
+                    float random(vec3 p) {
+                        return fract(sin(dot(p, vec3(12.9898, 78.233, 45.5432))) * 43758.5453);
+                    }
+                    
+                    void main() {
+                        vColor = color;
+                        vBrightness = uBrightness;
+                        
+                        vec3 pos = position * uScale;
+                        
+                        if (uChaos > 0.0) {
+                            float noiseX = random(position + uTime * 0.12) * 2.0 - 1.0;
+                            float noiseY = random(position + uTime * 0.18 + 100.0) * 2.0 - 1.0;
+                            float noiseZ = random(position + uTime * 0.22 + 200.0) * 2.0 - 1.0;
+                            pos += vec3(noiseX, noiseY, noiseZ) * uChaos * 0.8;
+                        }
+                        
+                        float tiltAngle = 0.45;
+                        float cosT = cos(tiltAngle);
+                        float sinT = sin(tiltAngle);
+                        vec3 tiltedPos = vec3(pos.x, pos.y * cosT - pos.z * sinT, pos.y * sinT + pos.z * cosT);
+                        
+                        vec4 mvPosition = modelViewMatrix * vec4(tiltedPos, 1.0);
+                        gl_Position = projectionMatrix * mvPosition;
+                        gl_PointSize = size * 280.0 * uScale / -mvPosition.z;
+                    }
+                `,
+                fragmentShader: `
+                    varying vec3 vColor;
+                    varying float vBrightness;
+                    
+                    void main() {
+                        float dist = length(gl_PointCoord - vec2(0.5));
+                        if (dist > 0.5) discard;
+                        
+                        float alpha = 1.0 - smoothstep(0.0, 0.5, dist);
+                        vec3 finalColor = vColor * vBrightness;
+                        gl_FragColor = vec4(finalColor, alpha * 0.85);
+                    }
+                `,
+                transparent: true,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending
+            });
+            
+            outerRingParticles = new THREE.Points(outerRingGeometry, outerRingMaterial);
+            scene.add(outerRingParticles);
+        }
+
+        function createBackgroundStars() {
+            const starsGeometry = new THREE.BufferGeometry();
+            const starPositions = [];
+            const starSizes = [];
+            
+            for (let i = 0; i < 2000; i++) {
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.acos(2 * Math.random() - 1);
+                const radius = 80 + Math.random() * 120;
+                
+                starPositions.push(
+                    radius * Math.sin(phi) * Math.cos(theta),
+                    radius * Math.sin(phi) * Math.sin(theta),
+                    radius * Math.cos(phi)
+                );
+                starSizes.push(0.5 + Math.random() * 1.5);
+            }
+            
+            starsGeometry.setAttribute('position', new THREE.Float32BufferAttribute(starPositions, 3));
+            starsGeometry.setAttribute('size', new THREE.Float32BufferAttribute(starSizes, 1));
+            
+            const starsMaterial = new THREE.ShaderMaterial({
+                uniforms: {
+                    uTime: { value: 0 }
+                },
+                vertexShader: `
+                    attribute float size;
+                    varying float vSize;
+                    uniform float uTime;
+                    
+                    void main() {
+                        vSize = size;
+                        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+                        gl_Position = projectionMatrix * mvPosition;
+                        gl_PointSize = size * (1.0 + 0.3 * sin(uTime * 2.0 + position.x));
+                    }
+                `,
+                fragmentShader: `
+                    varying float vSize;
+                    
+                    void main() {
+                        float dist = length(gl_PointCoord - vec2(0.5));
+                        if (dist > 0.5) discard;
+                        
+                        float alpha = 1.0 - smoothstep(0.0, 0.5, dist);
+                        gl_FragColor = vec4(1.0, 1.0, 1.0, alpha * 0.6);
+                    }
+                `,
+                transparent: true,
+                depthWrite: false,
+                blending: THREE.AdditiveBlending
+            });
+            
+            const stars = new THREE.Points(starsGeometry, starsMaterial);
+            scene.add(stars);
+        }
+
+        function updateParticles() {
+            const scaleDiff = targetScale - currentScale;
+            currentScale += scaleDiff * 0.08;
+            
+            const brightness = 0.3 + (currentScale - CONFIG.minScale) / (CONFIG.maxScale - CONFIG.minScale) * 0.7;
+            
+            if (currentScale > CONFIG.chaosThreshold) {
+                chaosIntensity = Math.min((currentScale - CONFIG.chaosThreshold) / (CONFIG.maxScale - CONFIG.chaosThreshold), CONFIG.maxChaos);
+            } else {
+                chaosIntensity *= 0.95;
+            }
+            
+            coreMaterial.uniforms.uTime.value = time;
+            coreMaterial.uniforms.uScale.value = currentScale;
+            coreMaterial.uniforms.uBrightness.value = brightness;
+            coreMaterial.uniforms.uChaos.value = chaosIntensity;
+            
+            innerRingMaterial.uniforms.uTime.value = time;
+            innerRingMaterial.uniforms.uScale.value = currentScale;
+            innerRingMaterial.uniforms.uBrightness.value = brightness;
+            innerRingMaterial.uniforms.uChaos.value = chaosIntensity;
+            
+            outerRingMaterial.uniforms.uTime.value = time;
+            outerRingMaterial.uniforms.uScale.value = currentScale;
+            outerRingMaterial.uniforms.uBrightness.value = brightness;
+            outerRingMaterial.uniforms.uChaos.value = chaosIntensity;
+            
+            const innerPositions = innerRingGeometry.attributes.position.array;
+            for (let i = 0; i < CONFIG.innerRingParticles; i++) {
+                const orbital = innerRingOrbitalData[i];
+                const meanAnomaly = time * orbital.orbitalSpeed + orbital.phase;
+                
+                let E = meanAnomaly;
+                for (let j = 0; j < 5; j++) {
+                    E = meanAnomaly + orbital.eccentricity * Math.sin(E);
+                }
+                
+                const trueAnomaly = 2 * Math.atan2(
+                    Math.sqrt(1 + orbital.eccentricity) * Math.sin(E / 2),
+                    Math.sqrt(1 - orbital.eccentricity) * Math.cos(E / 2)
+                );
+                
+                const r = orbital.semiMajorAxis * (1 - orbital.eccentricity * orbital.eccentricity) / 
+                         (1 + orbital.eccentricity * Math.cos(trueAnomaly));
+                
+                innerPositions[i * 3] = r * Math.cos(trueAnomaly);
+                innerPositions[i * 3 + 2] = r * Math.sin(trueAnomaly);
+                innerPositions[i * 3 + 1] = orbital.baseY + Math.sin(time * 0.8 + i * 0.02) * orbital.inclination;
+            }
+            innerRingGeometry.attributes.position.needsUpdate = true;
+            
+            const outerPositions = outerRingGeometry.attributes.position.array;
+            for (let i = 0; i < CONFIG.outerRingParticles; i++) {
+                const orbital = outerRingOrbitalData[i];
+                const meanAnomaly = time * orbital.orbitalSpeed + orbital.phase;
+                
+                let E = meanAnomaly;
+                for (let j = 0; j < 5; j++) {
+                    E = meanAnomaly + orbital.eccentricity * Math.sin(E);
+                }
+                
+                const trueAnomaly = 2 * Math.atan2(
+                    Math.sqrt(1 + orbital.eccentricity) * Math.sin(E / 2),
+                    Math.sqrt(1 - orbital.eccentricity) * Math.cos(E / 2)
+                );
+                
+                const r = orbital.semiMajorAxis * (1 - orbital.eccentricity * orbital.eccentricity) / 
+                         (1 + orbital.eccentricity * Math.cos(trueAnomaly));
+                
+                outerPositions[i * 3] = r * Math.cos(trueAnomaly);
+                outerPositions[i * 3 + 2] = r * Math.sin(trueAnomaly);
+                outerPositions[i * 3 + 1] = orbital.baseY + Math.sin(time * 0.6 + i * 0.015) * orbital.inclination;
+            }
+            outerRingGeometry.attributes.position.needsUpdate = true;
+            
+            coreParticles.rotation.y += 0.003;
+            
+            document.getElementById('scale-value').textContent = currentScale.toFixed(2) + 'x';
+            document.getElementById('brightness-value').textContent = Math.round(brightness * 100) + '%';
+            document.getElementById('chaos-value').textContent = Math.round(chaosIntensity * 100) + '%';
+            
+            const birthdayIndicator = document.getElementById('birthday-indicator');
+            if (chaosIntensity > 0.3) {
+                birthdayIndicator.classList.add('active');
+            } else {
+                birthdayIndicator.classList.remove('active');
+            }
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            composer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            time += 0.016;
+            updateParticles();
+            controls.update();
+            composer.render();
+        }
+
+        async function initHandTracking() {
+            const videoElement = document.getElementById('webcam');
+            const canvasElement = document.getElementById('hand-canvas');
+            const canvasCtx = canvasElement.getContext('2d');
+            const statusEl = document.getElementById('camera-status');
+            
+            statusEl.textContent = 'Loading MediaPipe...';
+            statusEl.className = 'camera-status';
+            
+            if (typeof Hands === 'undefined') {
+                statusEl.textContent = 'MediaPipe failed to load';
+                statusEl.className = 'camera-status error';
+                console.error('MediaPipe Hands not loaded');
+                return;
+            }
+            
+            const hands = new Hands({
+                locateFile: (file) => {
+                    return `https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/${file}`;
+                }
+            });
+            
+            hands.setOptions({
+                maxNumHands: 1,
+                modelComplexity: 1,
+                minDetectionConfidence: 0.6,
+                minTrackingConfidence: 0.5
+            });
+            
+            statusEl.textContent = 'Requesting camera...';
+            
+            hands.onResults((results) => {
+                const displayWidth = canvasElement.offsetWidth || 280;
+                const displayHeight = canvasElement.offsetHeight || 210;
+                
+                canvasElement.width = displayWidth;
+                canvasElement.height = displayHeight;
+                canvasCtx.clearRect(0, 0, displayWidth, displayHeight);
+                
+                if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
+                    handDetected = true;
+                    document.getElementById('hand-indicator').classList.add('active');
+                    document.getElementById('hand-status').textContent = 'Yes';
+                    
+                    const landmarks = results.multiHandLandmarks[0];
+                    
+                    canvasCtx.fillStyle = '#ffd700';
+                    canvasCtx.strokeStyle = '#00ff00';
+                    canvasCtx.lineWidth = 2;
+                    
+                    const connections = [
+                        [0, 1], [1, 2], [2, 3], [3, 4],
+                        [0, 5], [5, 6], [6, 7], [7, 8],
+                        [0, 9], [9, 10], [10, 11], [11, 12],
+                        [0, 13], [13, 14], [14, 15], [15, 16],
+                        [0, 17], [17, 18], [18, 19], [19, 20],
+                        [5, 9], [9, 13], [13, 17]
+                    ];
+                    
+                    canvasCtx.strokeStyle = 'rgba(255, 215, 0, 0.6)';
+                    for (const [start, end] of connections) {
+                        const startPoint = landmarks[start];
+                        const endPoint = landmarks[end];
+                        canvasCtx.beginPath();
+                        canvasCtx.moveTo(startPoint.x * displayWidth, startPoint.y * displayHeight);
+                        canvasCtx.lineTo(endPoint.x * displayWidth, endPoint.y * displayHeight);
+                        canvasCtx.stroke();
+                    }
+                    
+                    for (let i = 0; i < landmarks.length; i++) {
+                        const landmark = landmarks[i];
+                        const x = landmark.x * displayWidth;
+                        const y = landmark.y * displayHeight;
+                        
+                        canvasCtx.beginPath();
+                        canvasCtx.arc(x, y, i === 0 ? 5 : 3, 0, 2 * Math.PI);
+                        canvasCtx.fillStyle = [4, 8, 12, 16, 20].includes(i) ? '#ff4444' : '#ffd700';
+                        canvasCtx.fill();
+                    }
+                    
+                    const openness = calculateHandOpenness(landmarks);
+                    handOpenness = openness;
+                    
+                    targetScale = CONFIG.minScale + openness * (CONFIG.maxScale - CONFIG.minScale);
+                    
+                    document.getElementById('openness-value').textContent = Math.round(openness * 100) + '%';
+                } else {
+                    handDetected = false;
+                    document.getElementById('hand-indicator').classList.remove('active');
+                    document.getElementById('hand-status').textContent = 'No';
+                    document.getElementById('openness-value').textContent = '0%';
+                }
+            });
+            
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ 
+                    video: { 
+                        width: { ideal: 640 }, 
+                        height: { ideal: 480 },
+                        facingMode: 'user'
+                    } 
+                });
+                
+                videoElement.srcObject = stream;
+                
+                await new Promise((resolve) => {
+                    videoElement.onloadedmetadata = () => {
+                        videoElement.play();
+                        resolve();
+                    };
+                });
+                
+                statusEl.textContent = 'Camera active';
+                statusEl.className = 'camera-status success';
+                
+                async function detectHands() {
+                    if (videoElement.readyState >= 2) {
+                        await hands.send({ image: videoElement });
+                    }
+                    requestAnimationFrame(detectHands);
+                }
+                
+                detectHands();
+                
+            } catch (error) {
+                console.error('Camera error:', error);
+                statusEl.textContent = 'Camera denied: ' + error.message;
+                statusEl.className = 'camera-status error';
+            }
+        }
+
+        function calculateHandOpenness(landmarks) {
+            const fingerTips = [4, 8, 12, 16, 20];
+            const fingerBases = [2, 5, 9, 13, 17];
+            
+            let totalOpenness = 0;
+            
+            for (let i = 1; i < 5; i++) {
+                const tip = landmarks[fingerTips[i]];
+                const base = landmarks[fingerBases[i]];
+                const palm = landmarks[0];
+                
+                const tipToPalm = Math.sqrt(
+                    Math.pow(tip.x - palm.x, 2) +
+                    Math.pow(tip.y - palm.y, 2) +
+                    Math.pow(tip.z - palm.z, 2)
+                );
+                
+                const baseToPalm = Math.sqrt(
+                    Math.pow(base.x - palm.x, 2) +
+                    Math.pow(base.y - palm.y, 2) +
+                    Math.pow(base.z - palm.z, 2)
+                );
+            
+                const fingerOpenness = tipToPalm / (baseToPalm + 0.001);
+                totalOpenness += Math.min(fingerOpenness / 2.0, 1.0);
+            }
+            
+            const thumbTip = landmarks[4];
+            const thumbBase = landmarks[2];
+            const indexBase = landmarks[5];
+            
+            const thumbToIndex = Math.sqrt(
+                Math.pow(thumbTip.x - indexBase.x, 2) +
+                Math.pow(thumbTip.y - indexBase.y, 2)
+            );
+            
+            const thumbBaseToIndex = Math.sqrt(
+                Math.pow(thumbBase.x - indexBase.x, 2) +
+                Math.pow(thumbBase.y - indexBase.y, 2)
+            );
+            
+            const thumbOpenness = thumbToIndex / (thumbBaseToIndex + 0.001);
+            totalOpenness += Math.min(thumbOpenness / 1.5, 1.0);
+            
+            return Math.min(totalOpenness / 5.0, 1.0);
+        }
+
+        document.getElementById('fullscreen-btn').addEventListener('click', () => {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen();
+            } else {
+                document.exitFullscreen();
+            }
+        });
+
+        document.getElementById('reset-btn').addEventListener('click', () => {
+            targetScale = 1;
+            camera.position.set(0, 8, 18);
+            controls.reset();
+        });
+
+        init();
+        initHandTracking();
+        animate();
+    </script>
+</body>
+</html>

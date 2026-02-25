@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Page 1 - Movie Cards</title>
+    <style>
+        * {
+            padding: 0;
+            margin: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(180deg, #0a1628 0%, #1a2a4a 50%, #2a3a5a 100%);
+            overflow: hidden;
+            font-family: 'Georgia', serif;
+        }
+
+        input[type="radio"] {
+            display: none;
+        }
+
+        .container {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding-top: 60px;
+            position: relative;
+        }
+
+        .birthday-text {
+            font-size: 36px;
+            font-weight: bold;
+            background: linear-gradient(90deg, #ffd700, #ffed4e, #ffd700, #ffed4e);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: flow 3s linear infinite;
+            text-shadow: 0 0 40px rgba(255, 215, 0, 0.6);
+            letter-spacing: 8px;
+            margin-bottom: 40px;
+            position: relative;
+            z-index: 10;
+        }
+
+        @keyframes flow {
+            0% { background-position: 0% center; }
+            100% { background-position: 200% center; }
+        }
+
+        .shell {
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            position: relative;
+            width: 100%;
+            max-width: 1600px;
+            height: 450px;
+            perspective: 2000px;
+        }
+
+        .card {
+            width: 180px;
+            height: 300px;
+            position: absolute;
+            bottom: 80px;
+            transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+            transform-style: preserve-3d;
+            filter: drop-shadow(0 20px 30px rgba(0,0,0,0.5));
+        }
+
+        #card-1:checked ~ .container .shell #movie-1,
+        #card-2:checked ~ .container .shell #movie-2,
+        #card-3:checked ~ .container .shell #movie-3,
+        #card-4:checked ~ .container .shell #movie-4,
+        #card-5:checked ~ .container .shell #movie-5,
+        #card-6:checked ~ .container .shell #movie-6,
+        #card-7:checked ~ .container .shell #movie-7 {
+            left: 39% !important;
+            transform: scale(1.2) translateY(-40px) rotateY(0deg) !important;
+            z-index: 100 !important;
+            filter: drop-shadow(0 40px 60px rgba(0,0,0,0.7)) !important;
+            opacity: 1 !important;
+        }
+
+        #card-4:checked ~ .container .shell #movie-1 { left: 3% !important; transform: scale(0.78) translateY(50px) rotateY(35deg) !important; opacity: 0.7 !important; }
+        #card-4:checked ~ .container .shell #movie-2 { left: 15% !important; transform: scale(0.86) translateY(30px) rotateY(22deg) !important; opacity: 0.7 !important; }
+        #card-4:checked ~ .container .shell #movie-3 { left: 27% !important; transform: scale(0.94) translateY(15px) rotateY(10deg) !important; opacity: 0.7 !important; }
+        #card-4:checked ~ .container .shell #movie-5 { left: 51% !important; transform: scale(0.94) translateY(15px) rotateY(-10deg) !important; opacity: 0.7 !important; }
+        #card-4:checked ~ .container .shell #movie-6 { left: 63% !important; transform: scale(0.86) translateY(30px) rotateY(-22deg) !important; opacity: 0.7 !important; }
+        #card-4:checked ~ .container .shell #movie-7 { left: 75% !important; transform: scale(0.78) translateY(50px) rotateY(-35deg) !important; opacity: 0.7 !important; }
+
+        #card-1:checked ~ .container .shell #movie-5 { left: 3% !important; transform: scale(0.78) translateY(50px) rotateY(35deg) !important; opacity: 0.7 !important; }
+        #card-1:checked ~ .container .shell #movie-6 { left: 15% !important; transform: scale(0.86) translateY(30px) rotateY(22deg) !important; opacity: 0.7 !important; }
+        #card-1:checked ~ .container .shell #movie-7 { left: 27% !important; transform: scale(0.94) translateY(15px) rotateY(10deg) !important; opacity: 0.7 !important; }
+        #card-1:checked ~ .container .shell #movie-2 { left: 51% !important; transform: scale(0.94) translateY(15px) rotateY(-10deg) !important; opacity: 0.7 !important; }
+        #card-1:checked ~ .container .shell #movie-3 { left: 63% !important; transform: scale(0.86) translateY(30px) rotateY(-22deg) !important; opacity: 0.7 !important; }
+        #card-1:checked ~ .container .shell #movie-4 { left: 75% !important; transform: scale(0.78) translateY(50px) rotateY(-35deg) !important; opacity: 0.7 !important; }
+
+        #card-2:checked ~ .container .shell #movie-6 { left: 3% !important; transform: scale(0.78) translateY(50px) rotateY(35deg) !important; opacity: 0.7 !important; }
+        #card-2:checked ~ .container .shell #movie-7 { left: 15% !important; transform: scale(0.86) translateY(30px) rotateY(22deg) !important; opacity: 0.7 !important; }
+        #card-2:checked ~ .container .shell #movie-1 { left: 27% !important; transform: scale(0.94) translateY(15px) rotateY(10deg) !important; opacity: 0.7 !important; }
+        #card-2:checked ~ .container .shell #movie-3 { left: 51% !important; transform: scale(0.94) translateY(15px) rotateY(-10deg) !important; opacity: 0.7 !important; }
+        #card-2:checked ~ .container .shell #movie-4 { left: 63% !important; transform: scale(0.86) translateY(30px) rotateY(-22deg) !important; opacity: 0.7 !important; }
+        #card-2:checked ~ .container .shell #movie-5 { left: 75% !important; transform: scale(0.78) translateY(50px) rotateY(-35deg) !important; opacity: 0.7 !important; }
+
+        #card-3:checked ~ .container .shell #movie-7 { left: 3% !important; transform: scale(0.78) translateY(50px) rotateY(35deg) !important; opacity: 0.7 !important; }
+        #card-3:checked ~ .container .shell #movie-1 { left: 15% !important; transform: scale(0.86) translateY(30px) rotateY(22deg) !important; opacity: 0.7 !important; }
+        #card-3:checked ~ .container .shell #movie-2 { left: 27% !important; transform: scale(0.94) translateY(15px) rotateY(10deg) !important; opacity: 0.7 !important; }
+        #card-3:checked ~ .container .shell #movie-4 { left: 51% !important; transform: scale(0.94) translateY(15px) rotateY(-10deg) !important; opacity: 0.7 !important; }
+        #card-3:checked ~ .container .shell #movie-5 { left: 63% !important; transform: scale(0.86) translateY(30px) rotateY(-22deg) !important; opacity: 0.7 !important; }
+        #card-3:checked ~ .container .shell #movie-6 { left: 75% !important; transform: scale(0.78) translateY(50px) rotateY(-35deg) !important; opacity: 0.7 !important; }
+
+        #card-5:checked ~ .container .shell #movie-2 { left: 3% !important; transform: scale(0.78) translateY(50px) rotateY(35deg) !important; opacity: 0.7 !important; }
+        #card-5:checked ~ .container .shell #movie-3 { left: 15% !important; transform: scale(0.86) translateY(30px) rotateY(22deg) !important; opacity: 0.7 !important; }
+        #card-5:checked ~ .container .shell #movie-4 { left: 27% !important; transform: scale(0.94) translateY(15px) rotateY(10deg) !important; opacity: 0.7 !important; }
+        #card-5:checked ~ .container .shell #movie-6 { left: 51% !important; transform: scale(0.94) translateY(15px) rotateY(-10deg) !important; opacity: 0.7 !important; }
+        #card-5:checked ~ .container .shell #movie-7 { left: 63% !important; transform: scale(0.86) translateY(30px) rotateY(-22deg) !important; opacity: 0.7 !important; }
+        #card-5:checked ~ .container .shell #movie-1 { left: 75% !important; transform: scale(0.78) translateY(50px) rotateY(-35deg) !important; opacity: 0.7 !important; }
+
+        #card-6:checked ~ .container .shell #movie-3 { left: 3% !important; transform: scale(0.78) translateY(50px) rotateY(35deg) !important; opacity: 0.7 !important; }
+        #card-6:checked ~ .container .shell #movie-4 { left: 15% !important; transform: scale(0.86) translateY(30px) rotateY(22deg) !important; opacity: 0.7 !important; }
+        #card-6:checked ~ .container .shell #movie-5 { left: 27% !important; transform: scale(0.94) translateY(15px) rotateY(10deg) !important; opacity: 0.7 !important; }
+        #card-6:checked ~ .container .shell #movie-7 { left: 51% !important; transform: scale(0.94) translateY(15px) rotateY(-10deg) !important; opacity: 0.7 !important; }
+        #card-6:checked ~ .container .shell #movie-1 { left: 63% !important; transform: scale(0.86) translateY(30px) rotateY(-22deg) !important; opacity: 0.7 !important; }
+        #card-6:checked ~ .container .shell #movie-2 { left: 75% !important; transform: scale(0.78) translateY(50px) rotateY(-35deg) !important; opacity: 0.7 !important; }
+
+        #card-7:checked ~ .container .shell #movie-4 { left: 3% !important; transform: scale(0.78) translateY(50px) rotateY(35deg) !important; opacity: 0.7 !important; }
+        #card-7:checked ~ .container .shell #movie-5 { left: 15% !important; transform: scale(0.86) translateY(30px) rotateY(22deg) !important; opacity: 0.7 !important; }
+        #card-7:checked ~ .container .shell #movie-6 { left: 27% !important; transform: scale(0.94) translateY(15px) rotateY(10deg) !important; opacity: 0.7 !important; }
+        #card-7:checked ~ .container .shell #movie-1 { left: 51% !important; transform: scale(0.94) translateY(15px) rotateY(-10deg) !important; opacity: 0.7 !important; }
+        #card-7:checked ~ .container .shell #movie-2 { left: 63% !important; transform: scale(0.86) translateY(30px) rotateY(-22deg) !important; opacity: 0.7 !important; }
+        #card-7:checked ~ .container .shell #movie-3 { left: 75% !important; transform: scale(0.78) translateY(50px) rotateY(-35deg) !important; opacity: 0.7 !important; }
+
+        .shell .card:nth-child(1) { left: 3%; transform: scale(0.78) translateY(50px) rotateY(35deg); z-index: 1; }
+        .shell .card:nth-child(2) { left: 15%; transform: scale(0.86) translateY(30px) rotateY(22deg); z-index: 2; }
+        .shell .card:nth-child(3) { left: 27%; transform: scale(0.94) translateY(15px) rotateY(10deg); z-index: 3; }
+        .shell .card:nth-child(4) { left: 39%; transform: scale(1.05) translateY(0px) rotateY(0deg); z-index: 4; }
+        .shell .card:nth-child(5) { left: 51%; transform: scale(0.94) translateY(15px) rotateY(-10deg); z-index: 3; }
+        .shell .card:nth-child(6) { left: 63%; transform: scale(0.86) translateY(30px) rotateY(-22deg); z-index: 2; }
+        .shell .card:nth-child(7) { left: 75%; transform: scale(0.78) translateY(50px) rotateY(-35deg); z-index: 1; }
+
+        .cover-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center top;
+            border-radius: 8px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.4);
+        }
+
+        .wrapper {
+            transition: all 0.3s;
+            position: absolute;
+            width: 100%;
+            height: 230px;
+            top: 0;
+            left: 0;
+            z-index: -1;
+            overflow: hidden;
+            border-radius: 8px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.4);
+        }
+
+        .card:hover .wrapper {
+            transform: perspective(900px) translateY(-5%) rotateX(20deg) translateZ(0);
+            box-shadow: 2px 25px 25px -8px rgba(0, 0, 0, 0.75);
+        }
+
+        .title {
+            width: 90%;
+            transition: transform 0.3s;
+            position: absolute;
+            bottom: 35px;
+            left: 5%;
+            z-index: 50;
+        }
+
+        .card:hover .title {
+            transform: translate3d(0%, -25px, 100px);
+        }
+
+        .title-first {
+            bottom: 50px;
+        }
+
+        .character {
+            width: 130%;
+            opacity: 0;
+            transition: all 0.3s;
+            position: absolute;
+            z-index: 100;
+            left: -15%;
+            bottom: 0;
+        }
+
+        .card:hover .character {
+            opacity: 1;
+            transform: translate3d(0%, -15%, 100px);
+        }
+
+        .character-tiny {
+            width: 65% !important;
+            left: 17.5% !important;
+        }
+
+        .character-huge {
+            width: 195% !important;
+            left: -47.5% !important;
+        }
+
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 0;
+        }
+
+        .particle {
+            position: absolute;
+            width: 3px;
+            height: 3px;
+            background: rgba(255, 215, 0, 0.4);
+            border-radius: 50%;
+            animation: float 12s infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(-100vh) rotate(720deg); opacity: 0; }
+        }
+
+        .stars {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .star {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle 2s infinite;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.2; }
+            50% { opacity: 1; }
+        }
+
+        .quote-container {
+            position: relative;
+            width: 100%;
+            max-width: 1200px;
+            margin-top: 40px;
+            text-align: center;
+            min-height: 100px;
+            padding: 0 20px;
+        }
+
+        .quote-text {
+            position: absolute;
+            width: 100%;
+            left: 0;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+            font-size: 26px;
+            font-weight: bold;
+            background: linear-gradient(90deg, #ffd700, #ffed4e, #ffd700, #ffed4e);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: flow 3s linear infinite;
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.4);
+            line-height: 1.8;
+        }
+
+        .quote-text.active {
+            opacity: 1;
+        }
+
+        .quote-en {
+            display: block;
+            margin-top: 12px;
+            font-size: 20px;
+            font-style: italic;
+            background: linear-gradient(90deg, #ffd700, #ffed4e, #ffd700, #ffed4e);
+            background-size: 200% auto;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: flow 3s linear infinite;
+        }
+
+        #card-1:checked ~ .container .quote-container #quote-1 { opacity: 1; }
+        #card-2:checked ~ .container .quote-container #quote-2 { opacity: 1; }
+        #card-3:checked ~ .container .quote-container #quote-3 { opacity: 1; }
+        #card-4:checked ~ .container .quote-container #quote-4 { opacity: 1; }
+        #card-5:checked ~ .container .quote-container #quote-5 { opacity: 1; }
+        #card-6:checked ~ .container .quote-container #quote-6 { opacity: 1; }
+        #card-7:checked ~ .container .quote-container #quote-7 { opacity: 1; }
+
+        .next-btn {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            padding: 15px 40px;
+            font-size: 18px;
+            font-weight: bold;
+            color: #1a1a2e;
+            background: linear-gradient(135deg, #ffd700 0%, #ffed4e 50%, #ffd700 100%);
+            background-size: 200% 200%;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            z-index: 1000;
+            box-shadow: 0 8px 25px rgba(255, 215, 0, 0.4),
+                        0 0 40px rgba(255, 215, 0, 0.2);
+            transition: all 0.3s ease;
+            animation: shimmer 2s ease-in-out infinite;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        @keyframes shimmer {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .next-btn:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 12px 35px rgba(255, 215, 0, 0.5),
+                        0 0 60px rgba(255, 215, 0, 0.3);
+        }
+
+        .next-btn:active {
+            transform: translateY(0) scale(0.98);
+        }
+
+        .next-btn::after {
+            content: ' \2192';
+            font-size: 20px;
+            transition: transform 0.3s ease;
+        }
+
+        .next-btn:hover::after {
+            display: inline-block;
+            transform: translateX(5px);
+        }
+    </style>
+</head>
+<body>
+    <input type="radio" name="card-select" id="card-1">
+    <input type="radio" name="card-select" id="card-2">
+    <input type="radio" name="card-select" id="card-3">
+    <input type="radio" name="card-select" id="card-4" checked>
+    <input type="radio" name="card-select" id="card-5">
+    <input type="radio" name="card-select" id="card-6">
+    <input type="radio" name="card-select" id="card-7">
+
+    <div class="container">
+        <div class="birthday-text">HAPPY BIRTHDAY</div>
+        <div class="shell">
+            <label class="card" for="card-1" id="movie-1">
+                <audio id="audio1" src="./image/redio1.wav"></audio>
+                <div class="wrapper">
+                    <img src="./image/01.jpg" alt="" class="cover-image">
+                </div>
+                <img src="./image/text-1.png" alt="" class="title title-first">
+                <img src="./image/02.png" alt="" class="character">
+            </label>
+
+            <label class="card" for="card-2" id="movie-2">
+                <audio id="audio2" src="./image/redio2.wav"></audio>
+                <div class="wrapper">
+                    <img src="./image/03.jpg" alt="" class="cover-image">
+                </div>
+                <img src="./image/text-2.png" alt="" class="title">
+                <img src="./image/04.png" alt="" class="character">
+            </label>
+
+            <label class="card" for="card-3" id="movie-3">
+                <audio id="audio3" src="./image/redio3.wav"></audio>
+                <div class="wrapper">
+                    <img src="./image/05.jpg" alt="" class="cover-image">
+                </div>
+                <img src="./image/text-3.png" alt="" class="title">
+                <img src="./image/06.png" alt="" class="character">
+            </label>
+
+            <label class="card" for="card-4" id="movie-4">
+                <audio id="audio4" src="./image/redio4.wav"></audio>
+                <div class="wrapper">
+                    <img src="./image/07.jpg" alt="" class="cover-image">
+                </div>
+                <img src="./image/text-4.png" alt="" class="title">
+                <img src="./image/08.png" alt="" class="character character-tiny">
+            </label>
+
+            <label class="card" for="card-5" id="movie-5">
+                <audio id="audio5" src="./image/redio5.wav"></audio>
+                <div class="wrapper">
+                    <img src="./image/09.jpg" alt="" class="cover-image">
+                </div>
+                <img src="./image/text-5.png" alt="" class="title">
+                <img src="./image/10.png" alt="" class="character character-huge">
+            </label>
+
+            <label class="card" for="card-6" id="movie-6">
+                <audio id="audio6" src="./image/redio6.wav"></audio>
+                <div class="wrapper">
+                    <img src="./image/11.jpg" alt="" class="cover-image">
+                </div>
+                <img src="./image/text-6.png" alt="" class="title">
+                <img src="./image/12.png" alt="" class="character character-huge">
+            </label>
+
+            <label class="card" for="card-7" id="movie-7">
+                <audio id="audio7" src="./image/redio7.wav"></audio>
+                <div class="wrapper">
+                    <img src="./image/13.jpg" alt="" class="cover-image">
+                </div>
+                <img src="./image/text-7.png" alt="" class="title">
+                <img src="./image/14.png" alt="" class="character character-huge">
+            </label>
+        </div>
+        <div class="quote-container">
+            <div class="quote-text" id="quote-1">一个人的价值在于他贡献了什么，而不在于他能得到什么<br><span class="quote-en">A person's value lies in what they contribute, not in what they can get.</span></div>
+            <div class="quote-text" id="quote-2">你要去相信，生命中有些特别的东西，是可能存在的<br><span class="quote-en">You have to believe that there are something special in life that may exist.</span></div>
+            <div class="quote-text" id="quote-3">我要继续呼吸，因为明天太阳将会升起<br><span class="quote-en">I will continue to breathe, because tomorrow the sun will rise.</span></div>
+            <div class="quote-text" id="quote-4">定义你的，不是你的身份，而是你所作的事情<br><span class="quote-en">It is not your identity that defines you, but what you do.</span></div>
+            <div class="quote-text" id="quote-5">我们全力以赴，只为了活一场值得的人生<br><span class="quote-en">We give our all, just to live a life worth living.</span></div>
+            <div class="quote-text" id="quote-6">爱是我们唯一能够感知的超越了时空维度的东西<br><span class="quote-en">Love is the only thing we can perceive that transcends dimensions of time and space.</span></div>
+            <div class="quote-text" id="quote-7">金光易逝，韶华难留<br><span class="quote-en">Golden light fades easily, youth is hard to keep.</span></div>
+        </div>
+    </div>
+
+    <a href="page2-saturn.html" class="next-btn">Next</a>
+
+    <script>
+        let currentAudio = null;
+        
+        function playAudio(num) {
+            var audio = document.getElementById('audio' + num);
+            if (audio) {
+                if (currentAudio && currentAudio !== audio) {
+                    currentAudio.pause();
+                    currentAudio.currentTime = 0;
+                }
+                currentAudio = audio;
+                audio.play();
+            }
+        }
+
+        document.querySelectorAll('input[type="radio"]').forEach((radio, index) => {
+            radio.addEventListener('change', function() {
+                if (this.checked) {
+                    playAudio(index + 1);
+                }
+            });
+        });
+
+        function createParticles() {
+            const container = document.createElement('div');
+            container.className = 'particles';
+            document.body.appendChild(container);
+            
+            for (let i = 0; i < 30; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 12 + 's';
+                particle.style.animationDuration = (8 + Math.random() * 8) + 's';
+                container.appendChild(particle);
+            }
+        }
+
+        function createStars() {
+            const container = document.createElement('div');
+            container.className = 'stars';
+            document.body.appendChild(container);
+            
+            for (let i = 0; i < 100; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                star.style.left = Math.random() * 100 + '%';
+                star.style.top = Math.random() * 60 + '%';
+                star.style.animationDelay = Math.random() * 2 + 's';
+                container.appendChild(star);
+            }
+        }
+
+        createParticles();
+        createStars();
+    </script>
+</body>
+</html>
